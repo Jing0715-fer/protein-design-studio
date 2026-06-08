@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  type        String   // "rfdiffusion", "rfantibody", "proteinmpnn"
+  status      String   @default("pending") // "pending", "running", "completed", "failed"
+  name        String?
+  params      String   // JSON string of all parameters
+  result      String?  // JSON string of results
+  error       String?
+  progress    Int      @default(0) // 0-100
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  files       File[]
+}
+
+model File {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  name      String
+  content   String   // Base64 encoded file content
+  fileType  String   // "pdb_input", "pdb_output", "fasta_output", "trb_output", "json_output", "trajectory"
+  size      Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model SoftwareConnection {
+  id            String   @id @default(cuid())
+  toolType      String   // "rfdiffusion", "rfantibody", "proteinmpnn"
+  name          String   // Display name, e.g. "RFdiffusion (local)"
+  executablePath String? // Path to the executable/script, e.g. "/opt/RFdiffusion/run_inference.py"
+  condaEnv      String?  // Conda environment name, e.g. "rfdiffusion"
+  pythonPath    String?  // Python interpreter path, e.g. "/home/user/miniconda3/envs/rfdiffusion/bin/python"
+  modelDir      String?  // Directory containing model checkpoints
+  workingDir    String?  // Working directory for running jobs
+  extraArgs     String?  // JSON string of extra arguments / environment variables
+  status        String   @default("untested") // "untested", "available", "unavailable", "checking"
+  statusMessage String?  // Human-readable status detail, e.g. "Found v1.1.0 at /opt/RFdiffusion"
+  lastChecked   DateTime?
+  isDefault     Boolean  @default(false) // Whether this is the default connection for the tool
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
